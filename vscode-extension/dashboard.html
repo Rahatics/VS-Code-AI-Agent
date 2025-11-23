@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI AGENT COMMAND CENTER</title>
+    <style>
+        :root { --bg: #050505; --panel: #0a0a0a; --border: #333; --primary: #00f3ff; --secondary: #00ff9d; --danger: #ff0055; --text: #e0e0e0; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; overflow: hidden; height: 100vh; display: grid; grid-template-rows: 60px 1fr 200px; }
+        
+        /* HEADER */
+        header { border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: rgba(0, 243, 255, 0.05); }
+        h1 { font-size: 18px; letter-spacing: 2px; color: var(--primary); text-transform: uppercase; }
+        .status-badge { padding: 5px 10px; border: 1px solid var(--secondary); color: var(--secondary); border-radius: 4px; font-size: 12px; text-shadow: 0 0 5px var(--secondary); }
+
+        /* MAIN MAP AREA */
+        .map-container { position: relative; display: flex; justify-content: center; align-items: center; gap: 100px; background: radial-gradient(circle at center, #111 0%, #000 100%); }
+        
+        .node { width: 100px; height: 100px; border: 2px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--panel); z-index: 2; transition: 0.3s; position: relative; }
+        .node i { font-size: 30px; margin-bottom: 10px; }
+        .node span { font-size: 12px; font-weight: bold; }
+        .node.active { border-color: var(--primary); box-shadow: 0 0 20px var(--primary); transform: scale(1.1); }
+        .node.error { border-color: var(--danger); box-shadow: 0 0 20px var(--danger); animation: shake 0.5s; }
+
+        /* DATA FLOW LINES */
+        .line { position: absolute; height: 2px; background: #333; width: 100px; top: 50%; z-index: 1; }
+        .line-1 { left: calc(50% - 150px); } /* VS Code to Server */
+        .line-2 { left: calc(50% + 50px); }  /* Server to Browser */
+
+        .packet { position: absolute; width: 8px; height: 8px; background: var(--primary); border-radius: 50%; top: -3px; opacity: 0; box-shadow: 0 0 10px var(--primary); }
+        
+        @keyframes flowRight { 0% { left: 0; opacity: 1; } 100% { left: 100%; opacity: 0; } }
+        @keyframes flowLeft { 0% { left: 100%; opacity: 1; } 100% { left: 0; opacity: 0; } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        .packet.sending { animation: flowRight 1s linear infinite; }
+        .packet.receiving { animation: flowLeft 1s linear infinite; }
+
+        /* LOGS TERMINAL */
+        .logs-panel { border-top: 1px solid var(--border); background: #080808; padding: 10px; overflow-y: auto; font-size: 12px; }
+        .log-entry { margin-bottom: 5px; padding-left: 10px; border-left: 2px solid transparent; opacity: 0.8; }
+        .log-info { border-color: var(--primary); color: var(--primary); }
+        .log-success { border-color: var(--secondary); color: var(--secondary); }
+        .log-error { border-color: var(--danger); color: var(--danger); }
+        .timestamp { color: #666; margin-right: 10px; }
+
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <header>
+        <h1>System Architecture Map</h1>
+        <div class="status-badge">SYSTEM ONLINE</div>
+    </header>
+
+    <div class="map-container">
+        <div class="node" id="node-vscode">
+            <i class="fas fa-code" style="color: #007acc;"></i>
+            <span>VS CODE</span>
+        </div>
+
+        <div class="line line-1">
+            <div class="packet" id="pkt-1"></div>
+        </div>
+
+        <div class="node" id="node-server">
+            <i class="fas fa-server" style="color: var(--secondary);"></i>
+            <span>LOCAL SERVER</span>
+        </div>
+
+        <div class="line line-2">
+            <div class="packet" id="pkt-2"></div>
+        </div>
+
+        <div class="node" id="node-browser">
+            <i class="fas fa-globe" style="color: #ff9900;"></i>
+            <span>BROWSER (AI)</span>
+        </div>
+    </div>
+
+    <div class="logs-panel" id="logs">
+        <div class="log-entry log-info"><span class="timestamp">[INIT]</span> Dashboard initialized waiting for data stream...</div>
+    </div>
+
+    <script>
+        const logContainer = document.getElementById('logs');
+        const nodes = {
+            vscode: document.getElementById('node-vscode'),
+            server: document.getElementById('node-server'),
+            browser: document.getElementById('node-browser')
+        };
+        const packets = {
+            p1: document.getElementById('pkt-1'),
+            p2: document.getElementById('pkt-2')
+        };
+
+        function addLog(type, msg) {
+            const div = document.createElement('div');
+            const time = new Date().toLocaleTimeString();
+            div.className = `log-entry log-${type}`;
+            div.innerHTML = `<span class="timestamp">[${time}]</span> ${msg}`;
+            logContainer.insertBefore(div, logContainer.firstChild);
+            if(logContainer.children.length > 50) logContainer.lastChild.remove();
+        }
+
+        function animateFlow(direction) {
+            // Reset
+            packets.p1.className = 'packet';
+            packets.p2.className = 'packet';
+            Object.values(nodes).forEach(n => n.classList.remove('active', 'error'));
+
+            if (direction === 'vscode-to-server') {
+                nodes.vscode.classList.add('active');
+                nodes.server.classList.add('active');
+                packets.p1.classList.add('sending');
+            } else if (direction === 'server-to-browser') {
+                nodes.server.classList.add('active');
+                nodes.browser.classList.add('active');
+                packets.p2.classList.add('sending');
+            } else if (direction === 'browser-to-server') {
+                nodes.browser.classList.add('active');
+                nodes.server.classList.add('active');
+                packets.p2.classList.add('receiving');
+            } else if (direction === 'server-to-vscode') {
+                nodes.server.classList.add('active');
+                nodes.vscode.classList.add('active');
+                packets.p1.classList.add('receiving');
+            }
+        }
+
+        // Polling for logs
+        setInterval(async () => {
+            try {
+                const res = await fetch('/logs');
+                const data = await res.json();
+                
+                if (data.latestLog) {
+                    // Only add if new
+                    const lastLog = logContainer.firstElementChild.innerText;
+                    if (!lastLog.includes(data.latestLog.msg)) {
+                        addLog(data.latestLog.type, data.latestLog.msg);
+                        
+                        // Trigger Animation based on log content
+                        const msg = data.latestLog.msg.toLowerCase();
+                        if (msg.includes('received prompt')) animateFlow('vscode-to-server');
+                        else if (msg.includes('dispatched to browser')) animateFlow('server-to-browser');
+                        else if (msg.includes('received from ai')) animateFlow('browser-to-server');
+                        else if (msg.includes('delivered to vs code')) animateFlow('server-to-vscode');
+                        else if (msg.includes('error')) nodes.server.classList.add('error');
+                    }
+                }
+            } catch(e) {}
+        }, 1000);
+    </script>
+</body>
+</html>

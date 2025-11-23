@@ -1,0 +1,57 @@
+{
+  "name": "no-api-ai-agent",
+  "displayName": "No API AI Agent",
+  "description": "AI Agent connecting VS Code to Browser via Local Server",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:aiAgent.startConnection",
+    "onView:aiAgentView"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "aiAgent.startConnection",
+        "title": "AI Agent: Start Connection"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ai-agent-sidebar",
+          "title": "AI Agent",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+"views": {
+      "ai-agent-sidebar": [
+        {
+          "id": "aiAgentView",
+          "name": "AI Agent", 
+          "type": "webview"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/node": "^16.x",
+    "@types/vscode": "^1.80.0",
+    "eslint": "^8.41.0"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "node-fetch": "^2.7.0"
+  }
+}
